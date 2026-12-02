@@ -1,0 +1,363 @@
+[
+ {
+  "id": "qualcomm-edl",
+  "name": "Qualcomm EDL (Emergency Download) mode",
+  "usb_ids": [
+   "05c6:9008"
+  ],
+  "patterns": [
+   "qdloader",
+   "\\b9008\\b",
+   "\\bedl\\b"
+  ],
+  "meaning": "Black screen, but the PC sees 'Qualcomm HS-USB QDLoader 9008'. The chip's boot ROM is waiting for a signed programmer (firehose) file. Entered on purpose, or when the bootloader partitions are damaged.",
+  "data_risk": "Storage is usually intact. Data is lost by tools that flash a full image with erase, or that re-partition.",
+  "safe": [
+   "Hold Power + Volume Down for 15-30 s to force a normal reboot; some phones drop into EDL after a crash.",
+   "Write down the exact model number before trying any tool.",
+   "Only use a firehose programmer for the exact chipset and model."
+  ],
+  "avoid": [
+   "'Unbrick' packages that run a full flash with erase, or another model's rawprogram.xml.",
+   "Shorting test points without knowing the board."
+  ],
+  "guide": "https://bootwell.ca/fix/qualcomm-edl-mode-recovery/"
+ },
+ {
+  "id": "mtk-preloader",
+  "name": "MediaTek PreLoader / BROM mode",
+  "usb_ids": [
+   "0e8d:2000",
+   "0e8d:0003"
+  ],
+  "patterns": [
+   "preloader",
+   "\\bbrom\\b",
+   "mediatek usb port",
+   "vcom"
+  ],
+  "meaning": "0e8d:2000 is the PreLoader USB port; 0e8d:0003 is the boot ROM (BROM). A black-screen phone that appears briefly as one of these is not dead, but it is not booting.",
+  "data_risk": "Storage is usually intact. 'Format All + Download' in SP Flash Tool erases everything, including calibration (NVRAM).",
+  "safe": [
+   "Note the exact model and chipset.",
+   "Use 'Download Only' mode, never 'Format All + Download'.",
+   "Back up NVRAM/nvdata before any flash if the tool allows it."
+  ],
+  "avoid": [
+   "SP Flash Tool 'Format All + Download'.",
+   "Scatter files from a different model."
+  ],
+  "guide": "https://bootwell.ca/fix/mediatek-phone-dead-preloader-brom/"
+ },
+ {
+  "id": "samsung-download",
+  "name": "Samsung Download (Odin) mode",
+  "usb_ids": [
+   "04e8:685d"
+  ],
+  "patterns": [
+   "download mode",
+   "downloading\\.\\.\\.",
+   "do not turn off target"
+  ],
+  "meaning": "The Galaxy is waiting for Odin. This is the normal flash mode; the small text on the phone screen shows any real error.",
+  "data_risk": "Flashing full firmware with the HOME_CSC file keeps user data. The plain CSC file wipes it.",
+  "safe": [
+   "Read every line of small text on the phone screen before flashing.",
+   "Use HOME_CSC, not CSC, if you want to keep data."
+  ],
+  "avoid": [
+   "Ticking 'Re-Partition' or 'Nand Erase' in Odin.",
+   "Firmware for a different model number."
+  ],
+  "guide": "https://bootwell.ca/fix/samsung-odin-fail-download-mode/"
+ },
+ {
+  "id": "fastboot",
+  "name": "Android Fastboot / bootloader mode",
+  "usb_ids": [
+   "18d1:4ee0",
+   "18d1:d00d"
+  ],
+  "patterns": [
+   "fastboot mode"
+  ],
+  "meaning": "The phone is in its bootloader and accepts fastboot commands. If it lands here by itself, the boot image or the active slot failed to load.",
+  "data_risk": "Fastboot itself is safe. 'fastboot -w', 'fastboot flashing unlock' and unedited flash-all scripts erase user data.",
+  "safe": [
+   "Run 'fastboot getvar all' and check current-slot and slot-unbootable (this tool parses it: --getvar).",
+   "Choose 'Start' or 'Recovery mode' with the volume keys before anything else."
+  ],
+  "avoid": [
+   "'fastboot flashing unlock' (wipes data).",
+   "'fastboot -w' or flash-all without removing -w."
+  ],
+  "guide": "https://bootwell.ca/fix/pixel-stuck-on-fastboot/"
+ },
+ {
+  "id": "odin-sw-rev",
+  "name": "Odin / Download mode: SW REV CHECK FAIL",
+  "usb_ids": [],
+  "patterns": [
+   "sw rev check fail",
+   "fused\\s*:?\\s*\\d+\\s*>\\s*binary"
+  ],
+  "meaning": "Anti-rollback: the firmware's binary number is lower than the one fused in the phone, so Samsung refuses it.",
+  "data_risk": "None by itself; the phone refused the file before writing.",
+  "safe": [
+   "Use firmware whose binary number (5th character from the end of the build ID) is equal to or higher than the phone's."
+  ],
+  "avoid": [
+   "Any tool claiming to bypass the fuse. It cannot be bypassed."
+  ],
+  "guide": "https://bootwell.ca/fix/samsung-odin-sw-rev-check-fail/"
+ },
+ {
+  "id": "odin-auth",
+  "name": "Odin: FAIL! (Auth)",
+  "usb_ids": [],
+  "patterns": [
+   "fail!?\\s*\\(auth\\)"
+  ],
+  "meaning": "The phone rejected a file's signature. The precise reason (wrong model, rollback, custom binary blocked) is on the phone screen, not in Odin.",
+  "data_risk": "None by itself; nothing was written.",
+  "safe": [
+   "Read the phone screen's red text.",
+   "Check the firmware model matches the phone exactly."
+  ],
+  "avoid": [
+   "Retrying random firmware versions."
+  ],
+  "guide": "https://bootwell.ca/fix/odin-fail-auth/"
+ },
+ {
+  "id": "odin-write",
+  "name": "Odin: Complete(Write) operation failed",
+  "usb_ids": [],
+  "patterns": [
+   "complete\\s*\\(write\\)\\s*operation failed"
+  ],
+  "meaning": "The flash stopped mid-write: a refused file (check the phone screen), an unstable cable or USB port, or failing storage.",
+  "data_risk": "A partial write can leave the phone unbootable, but user data usually survives if HOME_CSC was used.",
+  "safe": [
+   "Swap to a rear USB port and a known-good cable, then retry once.",
+   "Read the phone screen for SECURE CHECK or SW REV messages."
+  ],
+  "avoid": [
+   "Ticking Re-Partition or Nand Erase."
+  ],
+  "guide": "https://bootwell.ca/fix/odin-complete-write-operation-failed/"
+ },
+ {
+  "id": "samsung-secure-check",
+  "name": "Samsung: SECURE CHECK FAIL",
+  "usb_ids": [],
+  "patterns": [
+   "secure check fail"
+  ],
+  "meaning": "The bootloader refused an unsigned or mismatched partition image (named in brackets, e.g. BOOT, RECOVERY, VBMETA).",
+  "data_risk": "Data is still there; a full stock flash with HOME_CSC usually restores boot without a wipe.",
+  "safe": [
+   "Flash the full matching stock firmware with HOME_CSC."
+  ],
+  "avoid": [
+   "Factory reset: it does not fix a signature failure and erases data."
+  ],
+  "guide": "https://bootwell.ca/fix/samsung-secure-check-fail/"
+ },
+ {
+  "id": "samsung-mmc-read",
+  "name": "Samsung: ddi : mmc_read failed",
+  "usb_ids": [],
+  "patterns": [
+   "mmc_read failed",
+   "could not do normal boot"
+  ],
+  "meaning": "The bootloader could not read internal storage. Often a hardware (eMMC/UFS) fault, sometimes corrupted partitions.",
+  "data_risk": "High: if the storage chip is failing, every write attempt makes recovery harder.",
+  "safe": [
+   "Stop flashing. One full stock flash at most.",
+   "If that fails, treat it as hardware and get an assessment before more attempts."
+  ],
+  "avoid": [
+   "Repeated Odin attempts."
+  ],
+  "guide": "https://bootwell.ca/fix/samsung-ddi-mmc-read-failed/"
+ },
+ {
+  "id": "samsung-update-error",
+  "name": "Samsung: An error has occurred while updating the device software",
+  "usb_ids": [],
+  "patterns": [
+   "error has occurred while updating"
+  ],
+  "meaning": "An update was interrupted. The phone wants Smart Switch emergency recovery or Odin.",
+  "data_risk": "Smart Switch emergency recovery and Odin with HOME_CSC usually keep data; Smart Switch 'initialization' wipes.",
+  "safe": [
+   "Smart Switch > Emergency Software Recovery, or Odin with HOME_CSC."
+  ],
+  "avoid": [
+   "Smart Switch 'Device initialization'."
+  ],
+  "guide": "https://bootwell.ca/fix/samsung-error-updating-device-software/"
+ },
+ {
+  "id": "cant-load",
+  "name": "Can't load Android system. Your data may be corrupt",
+  "usb_ids": [],
+  "patterns": [
+   "can.?t load android system"
+  ],
+  "meaning": "Android Recovery gave up after repeated boot failures, often after an update or a bad app or module.",
+  "data_risk": "Data is usually intact. 'Factory data reset' on this screen erases it.",
+  "safe": [
+   "Choose 'Try again' first.",
+   "Reinstall the same firmware with a data-keeping method (OTA sideload, HOME_CSC)."
+  ],
+  "avoid": [
+   "'Factory data reset' as a first step."
+  ],
+  "guide": "https://bootwell.ca/fix/cant-load-android-system/"
+ },
+ {
+  "id": "no-command",
+  "name": "Android 'No command' screen",
+  "usb_ids": [],
+  "patterns": [
+   "no command"
+  ],
+  "meaning": "The stock recovery's idle screen: the phone booted to recovery with no instruction.",
+  "data_risk": "None by itself.",
+  "safe": [
+   "Hold Power and tap Volume Up once to show the menu, then 'Reboot system now'."
+  ],
+  "avoid": [
+   "'Wipe data/factory reset' unless you accept losing data."
+  ],
+  "guide": "https://bootwell.ca/fix/android-no-command-screen/"
+ },
+ {
+  "id": "dm-verity",
+  "name": "dm-verity corruption / Your device is corrupt",
+  "usb_ids": [],
+  "patterns": [
+   "dm-verity",
+   "device is corrupt",
+   "can.?t be trusted"
+  ],
+  "meaning": "Verified boot found that a system partition no longer matches its signature (bad flash, modification, or storage errors).",
+  "data_risk": "User data is separate; a stock reflash can clear the warning without a wipe. A factory reset does NOT fix it.",
+  "safe": [
+   "Reflash matching stock firmware with a data-keeping method."
+  ],
+  "avoid": [
+   "Factory reset (it does not touch the corrupted partition)."
+  ],
+  "guide": "https://bootwell.ca/fix/dm-verity-corruption-your-device-is-corrupt/"
+ },
+ {
+  "id": "xiaomi-destroyed",
+  "name": "Xiaomi: The system has been destroyed",
+  "usb_ids": [],
+  "patterns": [
+   "system has been destroyed"
+  ],
+  "meaning": "Xiaomi's bootloader refused to boot, usually a mismatched or modified image on a locked bootloader.",
+  "data_risk": "Data survives until something erases it. MiFlash 'clean all' wipes; unlocking wipes.",
+  "safe": [
+   "MiFlash with 'save user data' and the exact matching fastboot ROM."
+  ],
+  "avoid": [
+   "MiFlash 'clean all' or 'clean all and lock'.",
+   "Unlocking the bootloader."
+  ],
+  "guide": "https://bootwell.ca/fix/xiaomi-the-system-has-been-destroyed/"
+ },
+ {
+  "id": "xiaomi-nv",
+  "name": "Xiaomi: NV data is corrupted",
+  "usb_ids": [],
+  "patterns": [
+   "nv data is corrupted"
+  ],
+  "meaning": "The modem calibration area (nvdata) is damaged. Reflashing the ROM normally does not restore it.",
+  "data_risk": "User data is separate, but the wipe options in recovery erase it.",
+  "safe": [
+   "Get user data backed up before trying fixes."
+  ],
+  "avoid": [
+   "'Wipe data' in Mi Recovery."
+  ],
+  "guide": "https://bootwell.ca/fix/xiaomi-nv-data-is-corrupted/"
+ },
+ {
+  "id": "failed-mount-data",
+  "name": "Recovery: E: failed to mount /data (Invalid argument)",
+  "usb_ids": [],
+  "patterns": [
+   "failed to mount /data"
+  ],
+  "meaning": "Recovery could not mount the user data partition: encryption mismatch, filesystem damage, or failing storage.",
+  "data_risk": "High if you choose 'Format data': it erases everything permanently.",
+  "safe": [
+   "Do not format. Try a normal boot and a data-keeping reflash first."
+  ],
+  "avoid": [
+   "'Format data' as a first step."
+  ],
+  "guide": "https://bootwell.ca/fix/failed-to-mount-data-invalid-argument/"
+ },
+ {
+  "id": "fastboot-slot-unbootable",
+  "name": "Fastboot: Slot unbootable / Load error",
+  "usb_ids": [],
+  "patterns": [
+   "slot unbootable",
+   "load error"
+  ],
+  "meaning": "On A/B phones the active slot failed too many times and is marked unbootable.",
+  "data_risk": "Data is on a shared partition; switching or reflashing the slot keeps it, '-w' erases it.",
+  "safe": [
+   "'fastboot getvar all'; if the other slot shows successful: yes, try 'fastboot --set-active=<other slot>'."
+  ],
+  "avoid": [
+   "flash-all with -w."
+  ],
+  "guide": "https://bootwell.ca/fix/fastboot-slot-unbootable-load-error/"
+ },
+ {
+  "id": "crashdump",
+  "name": "Qualcomm CrashDump Mode",
+  "usb_ids": [],
+  "patterns": [
+   "crashdump"
+  ],
+  "meaning": "The kernel crashed and the phone stopped to save a memory dump.",
+  "data_risk": "None by itself.",
+  "safe": [
+   "Hold Power + Volume Up for about 15 s to reboot."
+  ],
+  "avoid": [
+   "MSM Download Tool full flash unless you accept a wipe."
+  ],
+  "guide": "https://bootwell.ca/fix/oneplus-qualcomm-crashdump-mode/"
+ },
+ {
+  "id": "phone-is-starting",
+  "name": "Stuck on 'Phone is starting...'",
+  "usb_ids": [],
+  "patterns": [
+   "phone is starting"
+  ],
+  "meaning": "Android is stuck optimizing or decrypting after an update.",
+  "data_risk": "Low. Resets erase data.",
+  "safe": [
+   "Leave it on a charger for an hour.",
+   "In recovery, wipe the cache partition only (not data), if offered."
+  ],
+  "avoid": [
+   "Factory reset first."
+  ],
+  "guide": "https://bootwell.ca/fix/android-stuck-on-phone-is-starting/"
+ }
+]
